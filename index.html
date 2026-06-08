@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analog Modulation Simulator</title>
+    <!-- Use Google Fonts for modern typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Include Plotly.js for high performance charting -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Controls -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>WAVE<span>SIMULATION</span></h1>
+                <p>BY~PIAL SAHA</p>
+            </div>
+
+            <div class="control-group">
+                <label for="mod-mode">Modulation Mode</label>
+                <select id="mod-mode" class="custom-select">
+                    <option value="AM" selected>DSB-FC (Standard AM)</option>
+                    <option value="DSB-SC">DSB-SC</option>
+                    <option value="SSB-SC">SSB-SC (USB)</option>
+                    <option value="VSB">VSB</option>
+                    <option value="FM">Frequency Modulation (FM)</option>
+                    <option value="PM">Phase Modulation (PM)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Domain</label>
+                <div class="toggle-switch">
+                    <input type="radio" id="domain-time" name="domain-mode" value="time" checked>
+                    <label for="domain-time">Time</label>
+                    <input type="radio" id="domain-freq" name="domain-mode" value="freq">
+                    <label for="domain-freq">Freq</label>
+                    <input type="radio" id="domain-phase" name="domain-mode" value="phase">
+                    <label for="domain-phase">Phase</label>
+                    <input type="radio" id="domain-power" name="domain-mode" value="power">
+                    <label for="domain-power">Power</label>
+                    <input type="radio" id="domain-polar" name="domain-mode" value="polar">
+                    <label for="domain-polar">Polar</label>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="msg-shape">Message Waveform</label>
+                <select id="msg-shape" class="custom-select">
+                    <option value="sine" selected>Sine Wave</option>
+                    <option value="square">Square Wave</option>
+                    <option value="triangle">Triangle Wave</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <div class="slider-header">
+                    <label for="fc">Carrier Freq (fc)</label>
+                    <span id="fc-val" class="val-badge">100</span>
+                </div>
+                <input type="range" id="fc" min="10" max="500" step="1" value="100">
+            </div>
+
+            <div class="control-group">
+                <div class="slider-header">
+                    <label for="fm">Modulator Frequency (Hz)</label>
+                    <span id="fm-val" class="val-badge">20</span>
+                </div>
+                <input type="range" id="fm" min="5" max="100" step="1" value="20">
+            </div>
+
+            <div class="control-group">
+                <div class="slider-header">
+                    <label for="mi">Modulation Index</label>
+                    <span id="mi-val" class="val-badge">0.5</span>
+                </div>
+                <input type="range" id="mi" min="0" max="2" step="0.1" value="0.5">
+            </div>
+
+            <div class="control-group">
+                <div class="slider-header">
+                    <label for="noise">Noise Level (AWGN)</label>
+                    <span id="noise-val" class="val-badge">0.0</span>
+                </div>
+                <input type="range" id="noise" min="0" max="1" step="0.05" value="0">
+            </div>
+
+            <div class="control-group">
+                <div class="slider-header">
+                    <label for="anim-speed">Animation Speed</label>
+                    <span id="speed-val" class="val-badge">0.2x</span>
+                </div>
+                <input type="range" id="anim-speed" min="0" max="2" step="0.1" value="0.2">
+            </div>
+
+            <div class="control-group checkbox-group" id="demod-container">
+                <input type="checkbox" id="show-demod">
+                <label for="show-demod">Show Demodulated Signal</label>
+            </div>
+            
+            <div class="calculated-section">
+                <div class="calc-header">Calculated Parameters</div>
+                <div class="calc-grid">
+                    <div class="calc-item">
+                        <span class="calc-label">Total Power</span>
+                        <span class="calc-value" id="calc-pt">0 W</span>
+                    </div>
+                    <div class="calc-item">
+                        <span class="calc-label">Carrier Power</span>
+                        <span class="calc-value" id="calc-pc">0 W</span>
+                    </div>
+                    <div class="calc-item">
+                        <span class="calc-label">Sideband Pwr</span>
+                        <span class="calc-value" id="calc-ps">0 W</span>
+                    </div>
+                    <div class="calc-item">
+                        <span class="calc-label">Efficiency</span>
+                        <span class="calc-value" id="calc-eta">0%</span>
+                    </div>
+                    <div class="calc-item">
+                        <span class="calc-label">Bandwidth</span>
+                        <span class="calc-value" id="calc-bw">0 Hz</span>
+                    </div>
+                    <div class="calc-item" id="dev-item">
+                        <span class="calc-label">Freq Dev (Δf)</span>
+                        <span class="calc-value" id="calc-dev">0 Hz</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group audio-control">
+                <button id="audio-toggle" class="btn-play">
+                    <span class="icon">▶</span> Sound: OFF
+                </button>
+                <p class="warning-text">Lower your volume before playing.</p>
+            </div>
+
+            <div class="action-buttons">
+                <button id="btn-toggle-animation" class="btn-action">Start Animation</button>
+                <button id="btn-download-chart" class="btn-action">Download Chart</button>
+                <button id="btn-record-audio" class="btn-action">Record Audio</button>
+            </div>
+            <button id="btn-show-circuit" class="btn-action" style="margin-top: 8px; width: 100%;">View Block Diagram</button>
+        </aside>
+
+        <!-- Main Chart Area -->
+        <main class="main-content">
+            <div class="chart-wrapper">
+                <div id="plot"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Circuit Diagram -->
+    <div id="circuit-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="close-modal">&times;</span>
+            <h2 id="modal-title">AM Block Diagram</h2>
+            <div id="diagram-container" class="diagram-container">
+                <!-- Diagram elements injected by JS -->
+            </div>
+            <p id="diagram-desc" class="diagram-desc"></p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
